@@ -37,7 +37,11 @@ public class UnlockService extends Service {
                 MainActivity.log(context, "unlock detected");
                 showOverlay();
             } else if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
-                hideOverlay(); // start fresh on the next unlock
+                // Put a fresh overlay up while the screen is off. It sits behind the
+                // lock screen and is already showing the moment the phone unlocks,
+                // even on phones that deliver the unlock broadcast late or not at all.
+                hideOverlay();
+                showOverlay();
             }
         }
     };
@@ -61,7 +65,7 @@ public class UnlockService extends Service {
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_USER_PRESENT);
         filter.addAction(Intent.ACTION_SCREEN_OFF);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
         else registerReceiver(receiver, filter);
     }
 
@@ -94,6 +98,7 @@ public class UnlockService extends Service {
         if (overlay != null) return;
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
             MainActivity.log(this, "blocked: no overlay permission");
+            toast("HackScreen: overlay permission missing - open the app");
             return;
         }
         int type = Build.VERSION.SDK_INT >= 26
@@ -115,8 +120,13 @@ public class UnlockService extends Service {
             MainActivity.log(this, "overlay shown");
         } catch (RuntimeException e) {
             MainActivity.log(this, "overlay failed: " + e);
+            toast("HackScreen: overlay failed - open the app");
             overlay = null;
         }
+    }
+
+    private void toast(String msg) {
+        android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show();
     }
 
     private void hideOverlay() {
