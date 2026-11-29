@@ -27,8 +27,12 @@ public class HackerRenderer {
 
     private final Context ctx;
     private int width, height;
-    /** Dimmed, quieter mode after a tap, so home-screen icons stay readable. */
+    /** After a tap: fade to the user's picture (or dim, if none was chosen). */
     public boolean calm = false;
+    private long calmSince;
+    private Bitmap background;
+    private final Matrix bgMatrix = new Matrix();
+    private final Paint bgPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     private static final int CYAN = 0xFF00FFFF;
     private static final int CYAN_DIM = 0xFF008B8B;
@@ -192,12 +196,40 @@ public class HackerRenderer {
         nextLine();
     }
 
+    public void setCalm(boolean on) {
+        if (on && !calm) calmSince = SystemClock.uptimeMillis();
+        calm = on;
+    }
+
+    public void setBackground(Bitmap bmp) {
+        background = bmp;
+    }
+
+    /** True once the picture has fully faded in, so the caller can slow the frame rate. */
+    public boolean isResting() {
+        return calm && (background == null || SystemClock.uptimeMillis() - calmSince > 800);
+    }
+
+    private void drawBackground(Canvas canvas, int w, int h, int alpha) {
+        float scale = Math.max(w / (float) background.getWidth(), h / (float) background.getHeight());
+        bgMatrix.setScale(scale, scale);
+        bgMatrix.postTranslate((w - background.getWidth() * scale) / 2f, (h - background.getHeight() * scale) / 2f);
+        bgPaint.setAlpha(alpha);
+        canvas.drawBitmap(background, bgMatrix, bgPaint);
+    }
+
     public void draw(Canvas canvas) {
         long now = SystemClock.uptimeMillis();
         float dt = lastFrame == 0 ? 0.016f : Math.min(0.1f, (now - lastFrame) / 1000f);
         lastFrame = now;
         int w = width, h = height;
         if (w == 0 || h == 0) return;
+        float fade = calm && background != null ? Math.min(1f, (now - calmSince) / 800f) : 0f;
+        if (fade >= 1f) {
+            canvas.drawColor(Color.BLACK);
+            drawBackground(canvas, w, h, 255);
+            return;
+        }
         canvas.drawColor(Color.BLACK);
 
         drawRain(canvas, dt, h);
@@ -231,7 +263,9 @@ public class HackerRenderer {
             canvas.drawRect(0, 0, w, h, fillPaint);
         }
 
-        if (calm) {
+        if (fade > 0f) {
+            drawBackground(canvas, w, h, (int) (fade * 255));
+        } else if (calm) {
             fillPaint.setColor(0xB0000000);
             canvas.drawRect(0, 0, w, h, fillPaint);
         }

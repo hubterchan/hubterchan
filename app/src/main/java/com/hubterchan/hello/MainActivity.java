@@ -68,6 +68,15 @@ public class MainActivity extends Activity {
         wallpaper.setOnClickListener(v -> setWallpaper());
         root.addView(wallpaper);
 
+        Button pick = button(getString(R.string.btn_background));
+        pick.setOnClickListener(v -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("image/*");
+            startActivityForResult(i, PICK_IMAGE);
+        });
+        root.addView(pick);
+
         overlayBtn = button(getString(R.string.btn_overlay));
         overlayBtn.setOnClickListener(v -> startActivity(new Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -97,6 +106,64 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refresh();
+    }
+
+    private static final int PICK_IMAGE = 7;
+
+    static java.io.File backgroundFile(Context c) {
+        return new java.io.File(c.getFilesDir(), "background.jpg");
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PICK_IMAGE || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        try {
+            saveBackground(data.getData());
+            android.widget.Toast.makeText(this, R.string.background_saved, android.widget.Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "Couldn't use that picture: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Copies the chosen picture into app storage, scaled to about screen size and rotated upright. */
+    private void saveBackground(Uri uri) throws java.io.IOException {
+        android.content.ContentResolver cr = getContentResolver();
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        try (java.io.InputStream in = cr.openInputStream(uri)) {
+            android.graphics.BitmapFactory.decodeStream(in, null, o);
+        }
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        int target = Math.max(dm.widthPixels, dm.heightPixels);
+        int sample = 1;
+        while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= target) sample *= 2;
+        o = new android.graphics.BitmapFactory.Options();
+        o.inSampleSize = sample;
+        android.graphics.Bitmap bmp;
+        try (java.io.InputStream in = cr.openInputStream(uri)) {
+            bmp = android.graphics.BitmapFactory.decodeStream(in, null, o);
+        }
+        if (bmp == null) throw new java.io.IOException("not an image");
+        int rotation = 0;
+        try (java.io.InputStream in = cr.openInputStream(uri)) {
+            int ori = new android.media.ExifInterface(in).getAttributeInt(
+                    android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL);
+            if (ori == android.media.ExifInterface.ORIENTATION_ROTATE_90) rotation = 90;
+            else if (ori == android.media.ExifInterface.ORIENTATION_ROTATE_180) rotation = 180;
+            else if (ori == android.media.ExifInterface.ORIENTATION_ROTATE_270) rotation = 270;
+        } catch (Exception ignored) {
+        }
+        if (rotation != 0) {
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.postRotate(rotation);
+            bmp = android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+        }
+        java.io.File tmp = new java.io.File(getFilesDir(), "background.tmp");
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+            bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, out);
+        }
+        if (!tmp.renameTo(backgroundFile(this))) throw new java.io.IOException("save failed");
     }
 
     private void setWallpaper() {
