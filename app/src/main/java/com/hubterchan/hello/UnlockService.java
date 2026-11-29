@@ -25,6 +25,8 @@ public class UnlockService extends Service {
     private static final String CHANNEL = "unlock_watch";
     private static final int NOTIF_ID = 1;
 
+    static volatile boolean running = false;
+
     private WindowManager wm;
     private HackerView overlay;
 
@@ -32,6 +34,7 @@ public class UnlockService extends Service {
         @Override
         public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_USER_PRESENT.equals(intent.getAction())) {
+                MainActivity.log(context, "unlock detected");
                 showOverlay();
             } else if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
                 hideOverlay(); // start fresh on the next unlock
@@ -49,7 +52,12 @@ public class UnlockService extends Service {
     public void onCreate() {
         super.onCreate();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        startInForeground();
+        try {
+            startInForeground();
+        } catch (RuntimeException e) {
+            MainActivity.log(this, "service start failed: " + e);
+        }
+        running = true;
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_USER_PRESENT);
         filter.addAction(Intent.ACTION_SCREEN_OFF);
@@ -84,7 +92,10 @@ public class UnlockService extends Service {
 
     private void showOverlay() {
         if (overlay != null) return;
-        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) return;
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            MainActivity.log(this, "blocked: no overlay permission");
+            return;
+        }
         int type = Build.VERSION.SDK_INT >= 26
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 : WindowManager.LayoutParams.TYPE_PHONE;
@@ -101,7 +112,9 @@ public class UnlockService extends Service {
         overlay.setOnClickListener(v -> hideOverlay());
         try {
             wm.addView(overlay, lp);
+            MainActivity.log(this, "overlay shown");
         } catch (RuntimeException e) {
+            MainActivity.log(this, "overlay failed: " + e);
             overlay = null;
         }
     }
@@ -122,6 +135,7 @@ public class UnlockService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
         hideOverlay();
         unregisterReceiver(receiver);
         super.onDestroy();

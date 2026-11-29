@@ -32,6 +32,12 @@ public class MainActivity extends Activity {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ENABLED, false);
     }
 
+    /** Records the latest service event so the setup screen can show it. */
+    static void log(Context c, String msg) {
+        String time = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date());
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("last_event", time + " " + msg).apply();
+    }
+
     private void setEnabled(boolean on) {
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, on).apply();
     }
@@ -111,7 +117,10 @@ public class MainActivity extends Activity {
         toggleBtn.setAlpha(overlay ? 1f : 0.4f);
         toggleBtn.setText(getString(on ? R.string.btn_turn_off : R.string.btn_turn_on));
         String s = "> OVERLAY PERMISSION: " + (overlay ? "GRANTED" : "MISSING")
-                + "\n> UNLOCK SCREEN: " + (on && overlay ? "ACTIVE" : "OFF");
+                + "\n> UNLOCK SCREEN: " + (on && overlay ? "ON" : "OFF")
+                + "\n> SERVICE: " + (UnlockService.running ? "RUNNING" : "NOT RUNNING")
+                + "\n> LAST EVENT: " + getSharedPreferences(PREFS, MODE_PRIVATE).getString("last_event", "none")
+                + "\n> ANDROID " + Build.VERSION.RELEASE + " / " + Build.MANUFACTURER + " " + Build.MODEL;
         status.setText(s);
     }
 
