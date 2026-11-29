@@ -64,6 +64,10 @@ public class MainActivity extends Activity {
         status.setPadding(0, 0, 0, dp(16));
         root.addView(status);
 
+        Button wallpaper = button(getString(R.string.btn_wallpaper));
+        wallpaper.setOnClickListener(v -> setWallpaper());
+        root.addView(wallpaper);
+
         overlayBtn = button(getString(R.string.btn_overlay));
         overlayBtn.setOnClickListener(v -> startActivity(new Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -93,6 +97,17 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refresh();
+    }
+
+    private void setWallpaper() {
+        Intent i = new Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER);
+        i.putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                new android.content.ComponentName(this, HackerWallpaperService.class));
+        try {
+            startActivity(i);
+        } catch (android.content.ActivityNotFoundException e) {
+            startActivity(new Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));
+        }
     }
 
     private boolean canOverlay() {

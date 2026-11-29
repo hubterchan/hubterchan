@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">HackScreen</string>
-    <string name="setup_info">Plays a retro hacker screen every time you unlock your phone. Tap the screen to dismiss it.\n\n1. Grant \"Display over other apps\".\n2. Turn the unlock screen on.\n\nIf it stops working after a while, set this app\'s battery usage to \"Unrestricted\" in Android settings.</string>
+    <string name="setup_info">Retro hacker screen that replays every time you unlock your phone.\n\nEASY MODE (no permissions): tap \"Set as live wallpaper\" and pick \"Home and lock screen\". Tap an empty spot on the home screen to dim it.\n\nOVERLAY MODE (pops up over everything): needs \"Display over other apps\", which some phones block for apps installed from a file.</string>
+    <string name="btn_wallpaper">Set as live wallpaper</string>
+    <string name="wallpaper_desc">Cyan retro hacker terminal that replays on every unlock</string>
     <string name="btn_overlay">Grant overlay permission</string>
     <string name="btn_turn_on">Turn unlock screen ON</string>
     <string name="btn_turn_off">Turn unlock screen OFF</string>

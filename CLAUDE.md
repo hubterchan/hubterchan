@@ -4,11 +4,13 @@ Android app project (HackScreen). Plain Java, no libraries, Android Gradle Plugi
 
 ## Layout
 - `app/src/main/java/com/hubterchan/hello/`
-  - `HackerView.java`: the animated cyan retro-hacker screen (falling characters, typing terminal lines, scanlines, flicker, ACCESS GRANTED).
+  - `HackerRenderer.java`: draws the cyan retro-hacker screen onto a Canvas (falling characters, typing terminal lines, scanlines, flicker, ACCESS GRANTED). `reset()` restarts the show; `calm` dims it.
+  - `HackerView.java`: View wrapper around the renderer, used by the preview and overlay.
+  - `HackerWallpaperService.java`: live wallpaper version. Needs no permissions; restarts on unlock, dims on tap. This is the main mode, because the user's phone blocks the overlay permission (restricted settings).
   - `UnlockService.java`: foreground service. Listens for unlock (`USER_PRESENT`) and shows `HackerView` as an overlay until tapped.
   - `MainActivity.java`: setup screen (overlay permission, on/off switch, preview).
   - `PreviewActivity.java`: shows `HackerView` in-app. `BootReceiver.java`: restarts the service after a reboot.
-- `app/src/main/res/values/strings.xml`: all UI text.
+- `app/src/main/res/values/strings.xml`: all UI text. `res/xml/wallpaper.xml`: wallpaper metadata.
 
 ## Working rules (keep sessions cheap)
 - The layout above is accurate. Open only the files the task touches; don't re-explore the repo.
