@@ -19,7 +19,8 @@ fi
 export ANDROID_HOME="$SDK"
 SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
 
-yes | "$SDKMANAGER" --licenses >/dev/null
+# `yes` is killed by SIGPIPE when sdkmanager exits; don't let pipefail treat that as an error.
+{ yes || true; } | "$SDKMANAGER" --licenses >/dev/null
 "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null
 
 echo "sdk.dir=$SDK" > local.properties
