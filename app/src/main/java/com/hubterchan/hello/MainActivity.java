@@ -105,6 +105,7 @@ public class MainActivity extends Activity {
         if (on) UnlockService.start(this);
         else stopService(new Intent(this, UnlockService.class));
         refresh();
+        status.postDelayed(this::refresh, 1500); // service starts asynchronously
     }
 
     private void refresh() {
