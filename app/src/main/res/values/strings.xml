@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">HackScreen</string>
+    <string name="setup_info">Plays a retro hacker screen every time you unlock your phone. Tap the screen to dismiss it.\n\n1. Grant \"Display over other apps\".\n2. Turn the unlock screen on.\n\nIf it stops working after a while, set this app\'s battery usage to \"Unrestricted\" in Android settings.</string>
+    <string name="btn_overlay">Grant overlay permission</string>
+    <string name="btn_turn_on">Turn unlock screen ON</string>
+    <string name="btn_turn_off">Turn unlock screen OFF</string>
+    <string name="btn_preview">Preview</string>
+    <string name="channel_name">Unlock watcher</string>
+    <string name="notif_title">HackScreen armed</string>
+    <string name="notif_text">Waiting for unlock…</string>
+</resources>
